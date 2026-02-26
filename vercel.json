@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/main.py",
+      "use": "@vercel/python",
+      "config": { "maxLambdaSize": "15mb" }
+    },
+    {
+      "src": "backend/static/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    { "src": "/api/(.*)",          "dest": "backend/main.py" },
+    { "src": "/app\\.js",          "dest": "backend/static/app.js" },
+    { "src": "/style\\.css",       "dest": "backend/static/style.css" },
+    { "src": "/transactions\\.csv","dest": "backend/static/transactions.csv" },
+    { "src": "/settlements\\.csv", "dest": "backend/static/settlements.csv" },
+    { "src": "/(.*)",              "dest": "backend/static/index.html" }
+  ]
+}

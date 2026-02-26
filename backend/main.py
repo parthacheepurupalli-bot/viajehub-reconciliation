@@ -93,10 +93,11 @@ async def export_csv(
     )
 
 
-# ── Static frontend ───────────────────────────────────────────────────────────
+# ── Static frontend (local dev only — Vercel CDN handles this in production) ──
 
+import os
 static_dir = Path(__file__).parent / "static"
-if static_dir.exists():
+if static_dir.exists() and not os.environ.get("VERCEL"):
     app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
 
 
