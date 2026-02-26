@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViajeHub — Settlement Reconciliation</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#4F46E5"/>
+        <path d="M8 22L12 12L16 18L20 10L24 22" stroke="white" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="logo-text">ViajeHub <span class="logo-sub">Reconciliation</span></span>
+    </div>
+    <div id="statusPill" class="status-pill hidden">Ready</div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════ MAIN ════════════════════════════════ -->
+<main id="main">
+
+  <!-- ── UPLOAD SECTION ─────────────────────────────────────────────── -->
+  <section id="uploadSection" class="upload-section">
+    <div class="upload-hero">
+      <h1>Settlement Reconciliation Tool</h1>
+      <p class="upload-sub">
+        Upload your internal transaction export and the processor settlement report.
+        We'll automatically match, compare, and surface every discrepancy.
+      </p>
+    </div>
+
+    <div class="upload-grid">
+      <!-- Transactions -->
+      <div class="drop-zone" id="txnDrop" data-target="txnInput">
+        <input type="file" id="txnInput" accept=".csv" hidden />
+        <div class="drop-icon">📋</div>
+        <p class="drop-label">Transactions CSV</p>
+        <p class="drop-hint">Internal transaction database export</p>
+        <span class="file-name" id="txnName">No file chosen</span>
+      </div>
+
+      <div class="drop-arrow">→</div>
+
+      <!-- Settlements -->
+      <div class="drop-zone" id="settDrop" data-target="settInput">
+        <input type="file" id="settInput" accept=".csv" hidden />
+        <div class="drop-icon">🏦</div>
+        <p class="drop-label">Settlements CSV</p>
+        <p class="drop-hint">Processor settlement report</p>
+        <span class="file-name" id="settName">No file chosen</span>
+      </div>
+    </div>
+
+    <div class="upload-actions">
+      <button id="reconcileBtn" class="btn btn-primary" disabled>
+        <span class="btn-icon">⚡</span> Run Reconciliation
+      </button>
+      <button id="loadSampleBtn" class="btn btn-ghost">Load sample data</button>
+    </div>
+
+    <div id="uploadError" class="alert alert-error hidden"></div>
+  </section>
+
+  <!-- ── LOADING ─────────────────────────────────────────────────────── -->
+  <section id="loadingSection" class="loading-section hidden">
+    <div class="spinner"></div>
+    <p>Reconciling transactions…</p>
+  </section>
+
+  <!-- ── DASHBOARD ──────────────────────────────────────────────────── -->
+  <section id="dashboard" class="dashboard hidden">
+
+    <!-- Summary cards -->
+    <div class="section-header">
+      <h2>Reconciliation Summary</h2>
+      <div class="header-actions">
+        <button id="exportBtn" class="btn btn-outline btn-sm">⬇ Export CSV</button>
+        <button id="resetBtn"  class="btn btn-ghost  btn-sm">↩ New Upload</button>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card card-matched">
+        <div class="card-icon">✅</div>
+        <div class="card-body">
+          <div class="card-value" id="cMatched">—</div>
+          <div class="card-label">Matched</div>
+        </div>
+      </div>
+      <div class="card card-discrepancy">
+        <div class="card-icon">⚠️</div>
+        <div class="card-body">
+          <div class="card-value" id="cDiscrepancy">—</div>
+          <div class="card-label">Discrepancies</div>
+        </div>
+      </div>
+      <div class="card card-missing">
+        <div class="card-icon">❌</div>
+        <div class="card-body">
+          <div class="card-value" id="cMissing">—</div>
+          <div class="card-label">Missing Settlements</div>
+        </div>
+      </div>
+      <div class="card card-orphaned">
+        <div class="card-icon">🔍</div>
+        <div class="card-body">
+          <div class="card-value" id="cOrphaned">—</div>
+          <div class="card-label">Orphaned Settlements</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Financial summary -->
+    <div class="fin-strip">
+      <div class="fin-item">
+        <span class="fin-label">Expected Revenue</span>
+        <span class="fin-value" id="fExpected">—</span>
+      </div>
+      <div class="fin-sep"></div>
+      <div class="fin-item">
+        <span class="fin-label">Actual Settled</span>
+        <span class="fin-value" id="fSettled">—</span>
+      </div>
+      <div class="fin-sep"></div>
+      <div class="fin-item fin-item-risk">
+        <span class="fin-label">Total At-Risk</span>
+        <span class="fin-value fin-risk" id="fAtRisk">—</span>
+      </div>
+      <div class="fin-sep"></div>
+      <div class="fin-item">
+        <span class="fin-label">Match Rate</span>
+        <span class="fin-value" id="fMatchRate">—</span>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Status Breakdown</h3>
+        <div class="chart-wrap">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Discrepancy by Processor (USD)</h3>
+        <div class="chart-wrap">
+          <canvas id="processorChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Volume by Country (USD)</h3>
+        <div class="chart-wrap">
+          <canvas id="countryChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FILTERS ──────────────────────────────────────────────────── -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label>Status</label>
+        <div class="pill-group" id="statusFilters">
+          <button class="pill pill-all active" data-status="all">All</button>
+          <button class="pill pill-matched"     data-status="matched">✅ Matched</button>
+          <button class="pill pill-discrepancy" data-status="discrepancy">⚠️ Discrepancy</button>
+          <button class="pill pill-missing"     data-status="missing">❌ Missing</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Processor</label>
+        <select id="processorFilter" class="select-input">
+          <option value="all">All processors</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Country</label>
+        <select id="countryFilter" class="select-input">
+          <option value="all">All countries</option>
+        </select>
+      </div>
+      <div class="filter-group filter-group-search">
+        <label>Search</label>
+        <input id="searchInput" class="text-input" type="text"
+               placeholder="Transaction ID, booking, customer…" />
+      </div>
+      <div class="filter-group">
+        <label>Sort by</label>
+        <select id="sortSelect" class="select-input">
+          <option value="amount_usd_desc">Amount ↓</option>
+          <option value="amount_usd_asc">Amount ↑</option>
+          <option value="diff_desc">Discrepancy ↓</option>
+          <option value="timestamp_desc">Date ↓</option>
+          <option value="timestamp_asc">Date ↑</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ── TRANSACTION TABLE ────────────────────────────────────────── -->
+    <div class="table-wrap">
+      <table class="recon-table" id="reconTable">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Transaction ID</th>
+            <th>Date</th>
+            <th>Processor</th>
+            <th>Country</th>
+            <th>Method</th>
+            <th class="num">Amount (USD)</th>
+            <th class="num">Diff (USD)</th>
+            <th>Settlement ID</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="reconTbody"></tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- ── ORPHANED TABLE ──────────────────────────────────────────── -->
+    <div id="orphanSection" class="orphan-section hidden">
+      <h3>🔍 Orphaned Settlements <span id="orphanCount" class="badge badge-warn"></span></h3>
+      <p class="orphan-hint">These settlement entries have no matching transaction in your database.</p>
+      <div class="table-wrap">
+        <table class="recon-table">
+          <thead>
+            <tr>
+              <th>Settlement ID</th>
+              <th>Transaction Ref</th>
+              <th>Processor</th>
+              <th>Date</th>
+              <th class="num">Gross (local)</th>
+              <th>Currency</th>
+              <th class="num">Gross (USD)</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="orphanTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </section><!-- /dashboard -->
+
+</main><!-- /main -->
+
+<!-- ── DETAIL MODAL ──────────────────────────────────────────────────────── -->
+<div id="modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle">Transaction Detail</h3>
+      <button id="modalClose" class="modal-close" aria-label="Close">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
