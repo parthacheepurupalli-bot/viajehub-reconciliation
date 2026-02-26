@@ -4,6 +4,25 @@ A full-stack web application that helps ViajeHub's finance team reconcile proces
 
 ---
 
+## Screenshots
+
+### Upload screen
+![Upload screen](docs/screenshots/01_upload.png)
+
+### Reconciliation dashboard
+![Dashboard](docs/screenshots/02_dashboard.png)
+
+### Transaction table (all statuses)
+![Transaction table](docs/screenshots/03_table.png)
+
+### Filtered to discrepancies only
+![Discrepancies filter](docs/screenshots/04_discrepancies.png)
+
+### Transaction detail modal with root-cause suggestion
+![Detail modal](docs/screenshots/05_detail_modal.png)
+
+---
+
 ## Quick Start
 
 ### 1. Install dependencies
